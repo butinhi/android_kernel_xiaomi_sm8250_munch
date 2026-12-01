@@ -4998,7 +4998,7 @@ static void smblib_report_soc_decimal_work(struct work_struct *work)
 
 	quick_charge_type = smblib_get_quick_charge_type(chg);
 
-	if (QUICK_CHARGE_TURBE == quick_charge_type)
+	if (QUICK_CHARGE_TURBE <= quick_charge_type)
 		power_supply_changed(chg->bms_psy);
 }
 
@@ -8904,6 +8904,7 @@ struct quick_charge adapter_cap[11] = {
 #define ADAPTER_VOICE_BOX_PWR_30W     0xd
 #define ADAPTER_XIAOMI_PD_PWR_50W     0xe
 #define ADAPTER_XIAOMI_PD_PWR_60W     0xf
+#define WIRE_SUPER_POWER_MAX	50
 int smblib_get_quick_charge_type(struct smb_charger *chg)
 {
 	int i = 0, rc;
@@ -8925,6 +8926,8 @@ int smblib_get_quick_charge_type(struct smb_charger *chg)
 	}
 
 	if ((chg->real_charger_type == POWER_SUPPLY_TYPE_USB_PD) && chg->pd_verifed) {
+		if (smblib_get_adapter_power_max(chg) >= WIRE_SUPER_POWER_MAX)
+			return QUICK_CHARGE_SUPER;
 		return QUICK_CHARGE_TURBE;
 	}
 
