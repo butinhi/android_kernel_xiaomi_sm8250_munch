@@ -651,6 +651,7 @@ And public attribution of xiaomi platforms(like L11R and so and)
 		status = "ok";
 		mi,pd-bat-volt-max = <4480>;
 		mi,pd-bat-curr-max = <12400>;
+		mi,pd-power-max = <67>; /* charge power max: 67W */
 		mi,pd-bus-volt-max = <12000>;
 		mi,pd-bus-curr-max = <6200>;
 		mi,pd-non-ffc-bat-volt-max = <4450>;
@@ -837,6 +838,7 @@ And public attribution of xiaomi platforms(like L11R and so and)
 
 &pm8150b_pdphy {
 	mi,non-qcom-pps-ctrl;
+	mi,pd-power-max = <67>; /* charge power max: 67W */
 };
 
 &smb1390 {
