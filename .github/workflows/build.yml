@@ -80,9 +80,19 @@ jobs:
         echo "Executing command: ./build_kernel.sh $ARGS"
         ./build_kernel.sh $ARGS
 
-    - name: Upload Flashable ZIP
+    # archive: false uploads each flashable zip as-is (no extra zip layer),
+    # so the download is directly MIUI_munch_..._<commit>.zip.
+    # It accepts a single file per step, hence one step per OS.
+    - name: Upload MIUI Flashable ZIP
       uses: actions/upload-artifact@v7
       with:
-        name: ${{ github.event.inputs.device }}-${{ github.event.inputs.target_os }}-${{ github.run_id }}
-        path: "*.zip"
-        compression-level: 0 # Already compressed as a zip file; no further compression is needed.
+        path: "MIUI_*.zip"
+        archive: false
+        if-no-files-found: ignore
+
+    - name: Upload AOSP Flashable ZIP
+      uses: actions/upload-artifact@v7
+      with:
+        path: "AOSP_*.zip"
+        archive: false
+        if-no-files-found: ignore
