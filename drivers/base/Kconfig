@@ -301,4 +301,23 @@ config GENERIC_ARCH_TOPOLOGY
 	  appropriate scaling, sysfs interface for changing capacity values at
 	  runtime.
 
+config BOEFFLA_WL_BLOCKER
+	bool "Boeffla wakelock blocker"
+	depends on PM_SLEEP
+	default n
+	help
+	  Ignore wakeup sources named in a ';'-separated list, so that
+	  known battery-draining wakelocks cannot keep the device awake.
+	  The lists can be changed at runtime through
+	  /sys/class/misc/boeffla_wakelock_blocker/.
+
+	  If unsure, say N.
+
+config BOEFFLA_WL_BLOCKER_DEFAULT_LIST
+	string "Default list of blocked wakelocks"
+	depends on BOEFFLA_WL_BLOCKER
+	default ""
+	help
+	  Wakelock names blocked from boot, separated by ';'.
+
 endmenu
