@@ -5,7 +5,9 @@ set -e
 
 # BakaSU main, 2026-11-16. The SUSFS 2.4 glue (scripts/bakasu-*.patch and the
 # fs/ hooks) is tied to this revision; bump both together.
-BAKASU_REVISION="7b65bde0710b5e7c6f755545cb15a4abd417f3a8"
+BAKASU_REVISION="$(git ls-remote https://github.com/Baka-SU/BakaSU refs/heads/main | cut -f1)"
+[ -n "$BAKASU_REVISION" ] || { echo "[!] Cannot resolve BakaSU main" >&2; exit 1; }
+echo "[*] BakaSU main: $BAKASU_REVISION"
 
 # ==========================================
 # Argument Parsing
