@@ -482,7 +482,7 @@ static int susfs_resolve_sus_path_app_uid(const char *app_name, uid_t *uid) {
 	size = i_size_read(file_inode(fp));
 	if (size <= 0 || size > (4 * 1024 * 1024)) {
 		filp_close(fp, NULL);
-		return -EFBIG;
+		return size <= 0 ? -EAGAIN : -EFBIG;
 	}
 
 	buf = vmalloc(size + 1);
@@ -582,7 +582,13 @@ static int susfs_parse_sus_path_app_names(char *app_str, unsigned long *bits, bo
 
 		ret = susfs_resolve_sus_path_app_uid(token, &uid);
 		if (ret) {
-			if (skip_failed)
+			/*
+			 * Only skip the apps that are really not installed. Any other
+			 * error (packages.list being rewritten, empty or unreadable,
+			 * out of memory, ...) is transient and must not end up as an
+			 * empty bitmap that silently drops every allowed app.
+			 */
+			if (skip_failed && ret == -ENOENT)
 				continue;
 			return ret;
 		}
