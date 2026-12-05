@@ -15,11 +15,10 @@ echo "[*] BakaSU main: $BAKASU_REVISION"
 # ==========================================
 if [ -z "$1" ]; then
     echo "[!] Error: No device specified."
-    echo "Usage: $0 <device_name> [ksu] [miui|aosp]"
-    echo "Example: $0 lmi"
-    echo "         $0 lmi ksu"
-    echo "         $0 lmi ksu miui"
-    echo "         $0 lmi aosp"
+    echo "Usage: $0 <device_name> [ksu] [hyperos]"
+    echo "Example: $0 munch"
+    echo "         $0 munch ksu"
+    echo "         $0 munch ksu hyperos"
     exit 1
 fi
 
@@ -34,15 +33,14 @@ if [ ! -f "$DEFCONFIG_PATH" ]; then
 fi
 
 ENABLE_KSU=0
-TARGET_OS="both"
+TARGET_OS="miui"  # HyperOS build (kept as "miui" internally: DTS/config set and AnyKernel3 kernels/ dir)
 
 shift
 # Parse remaining arguments loosely
 for arg in "$@"; do
     case "$arg" in
         ksu) ENABLE_KSU=1 ;;
-        miui) TARGET_OS="miui" ;;
-        aosp) TARGET_OS="aosp" ;;
+        hyperos|HyperOS|miui) TARGET_OS="miui" ;;
     esac
 done
 
@@ -143,6 +141,13 @@ git clone https://github.com/dtp18120/AnyKernel3.git --depth=1 anykernel
 echo "[+] AnyKernel3 cloned successfully."
 echo "[*] Adjusting AnyKernel3..."
 sed -i "s/^device\.name1=.*/device.name1=${DEVICE_NAME}/" anykernel/anykernel.sh
+# Text shown while flashing
+sed -i "s/^kernel\.string=.*/kernel.string=HyperOS kernel for ${DEVICE_NAME} modified by Ken Hao/" anykernel/anykernel.sh
+sed -i 's/MIUI ROM/HyperOS ROM/' anykernel/anykernel.sh
+# Drop the "AnyKernel3 by osm0sis @ xda-developers" line from the flash output
+sed -i '/AnyKernel3 by osm0sis @ xda-developers/d' anykernel/META-INF/com/google/android/update-binary
+grep -q 'AnyKernel3 by osm0sis' anykernel/META-INF/com/google/android/update-binary && { echo "[!] Failed to remove the AnyKernel3 banner" >&2; exit 1; }
+grep -q "^kernel.string=HyperOS kernel for ${DEVICE_NAME} modified by Ken Hao$" anykernel/anykernel.sh || { echo "[!] Failed to set kernel.string" >&2; exit 1; }
 echo "[*] AnyKernel3 adjusted successfully."
 echo "==========================================="
 
@@ -310,14 +315,6 @@ build_target() {
             -d REKERNEL_NETWORK
     fi
 
-    # 4. AOSP configurations
-    if [ "$OS_TYPE" == "aosp" ]; then
-        echo "[*] Injecting AOSP specific configurations..."
-        scripts/config --file "${OUT_DIR}/.config" \
-            -e REKERNEL \
-            -e REKERNEL_NETWORK
-    fi
-
     # We always need to re-evaluate dependencies because BBG is injected unconditionally
     echo "[*] Updating config (make olddefconfig)..."
     make "${MAKE_OPTS[@]}" olddefconfig
@@ -357,9 +354,8 @@ build_target() {
         if [ "$ENABLE_KSU" -eq 1 ]; then
             KSU_ZIP_STR="BakaSU-SuSFS"
         fi
-        local GIT_COMMIT_ID=$(git rev-parse --short=8 HEAD 2>/dev/null || echo "unknown")
-        local OS_UPPER=$(echo "$OS_TYPE" | tr '[:lower:]' '[:upper:]')
-        local ZIP_FILENAME="${OS_UPPER}_${DEVICE_NAME}_${KSU_ZIP_STR}_$(TZ=Asia/Ho_Chi_Minh date +'%Y%m%d')_${GIT_COMMIT_ID}.zip"
+        local GIT_COMMIT_ID=$(git rev-parse --short=7 HEAD 2>/dev/null || echo "unknown")
+        local ZIP_FILENAME="HyperOS_${DEVICE_NAME}_${KSU_ZIP_STR}_$(TZ=Asia/Ho_Chi_Minh date +'%Y%m%d')_${GIT_COMMIT_ID}.zip"
         
         echo "[*] Zipping $ZIP_FILENAME ..."
         pushd anykernel > /dev/null
@@ -377,13 +373,7 @@ build_target() {
 # ==========================================
 # Execute builds based on target OS
 # ==========================================
-if [ "$TARGET_OS" == "aosp" ] || [ "$TARGET_OS" == "both" ]; then
-    build_target "aosp"
-fi
-
-if [ "$TARGET_OS" == "miui" ] || [ "$TARGET_OS" == "both" ]; then
-    build_target "miui"
-fi
+build_target "miui"
 
 echo "==========================================="
 echo "[*] ccache stats:"
