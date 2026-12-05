@@ -71,8 +71,8 @@ extern struct filename *susfs_open_redirect_spoof_do_sys_openat(struct inode *in
  * The new code replaces the old recursive symlink resolution with
  * an iterative one (in case of non-nested symlink chains).  It does
  * this with calls to <fs>_follow_link().
- * As a side effect, dir_namei(), _namei() and follow_link() are now 
- * replaced with a single function lookup_dentry() that can handle all 
+ * As a side effect, dir_namei(), _namei() and follow_link() are now
+ * replaced with a single function lookup_dentry() that can handle all
  * the special cases of the former code.
  *
  * With the new dcache, the pathname is stored at each inode, at least as
@@ -1666,7 +1666,7 @@ static struct dentry *__lookup_hash(const struct qstr *name,
 	}
 #else
 	if (dentry)
-		return dentry;	
+		return dentry;
 #endif
 
 	/* Don't create child dentry for a dead directory. */
@@ -3793,9 +3793,7 @@ static int do_tmpfile(struct nameidata *nd, unsigned flags,
 			struct path fake_path;
 
 			/* filename_lookup() consumes fake_filename */
-			error = filename_lookup(old_dfd, fake_filename, flags | LOOKUP_DIRECTORY,
-						&fake_path, NULL);
-			putname(fake_filename);			
+			error = filename_lookup(old_dfd, fake_filename, flags | LOOKUP_DIRECTORY, &fake_path, NULL);
 			path_put(&path);
 			if (unlikely(error))
 				return error;
@@ -3839,22 +3837,21 @@ static int do_o_path(struct nameidata *nd, unsigned flags, struct file *file)
 	int error = path_lookupat(nd, flags, &path);
 	if (!error) {
 #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
-        if (old_dfd != -1 &&
-            SUSFS_IS_INODE_OPEN_REDIRECT_WITHOUT_UID_CHECK(path.dentry->d_inode))
-        {
-            fake_filename = susfs_open_redirect_spoof_do_sys_openat(path.dentry->d_inode);
-            if (fake_filename && !IS_ERR(fake_filename)) {
-                struct path fake_path;
+		if (old_dfd != -1 &&
+			SUSFS_IS_INODE_OPEN_REDIRECT_WITHOUT_UID_CHECK(path.dentry->d_inode))
+		{
+			fake_filename = susfs_open_redirect_spoof_do_sys_openat(path.dentry->d_inode);
+			if (fake_filename && !IS_ERR(fake_filename)) {
+				struct path fake_path;
 
-                /* filename_lookup() consumes fake_filename */
-                error = filename_lookup(old_dfd, fake_filename, flags, &fake_path, NULL);
-				putname(fake_filename);
-                path_put(&path);
-                if (unlikely(error))
-                    return error;
-                path = fake_path;
-            }
-        }
+				/* filename_lookup() consumes fake_filename */
+				error = filename_lookup(old_dfd, fake_filename, flags, &fake_path, NULL);
+				path_put(&path);
+				if (unlikely(error))
+					return error;
+				path = fake_path;
+			}
+		}
 #endif // #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
 		audit_inode(nd->name, path.dentry, 0);
 		error = vfs_open(&path, file);
@@ -3896,7 +3893,18 @@ static struct file *path_openat(struct nameidata *nd,
 			fake_filename = susfs_open_redirect_spoof_do_sys_openat(nd->path.dentry->d_inode);
 			if (fake_filename && !IS_ERR(fake_filename)) {
 				const char *new_s = NULL;
+				struct file *new_file;
+
 				terminate_walk(nd);
+				new_file = alloc_empty_file(op->open_flag, current_cred());
+				if (IS_ERR(new_file)) {
+					fput(file);
+					putname(fake_filename);
+					return new_file;
+				}
+				fput(file);
+				file = new_file;
+
 				restore_nameidata();
 				set_nameidata(nd, old_dfd, fake_filename);
 				new_s = path_init(nd, flags);
@@ -5163,7 +5171,7 @@ int vfs_readlink(struct dentry *dentry, char __user *buffer, int buflen)
 		{
 			if (SUSFS_IS_INODE_OPEN_REDIRECT(inode)) {
 				res = susfs_open_redirect_spoof_vfs_readlink(inode, buffer, buflen);
-				if (!res)
+				if (res != -ENOENT)
 					return res;
 			}
 			return inode->i_op->readlink(dentry, buffer, buflen);
@@ -5189,7 +5197,7 @@ int vfs_readlink(struct dentry *dentry, char __user *buffer, int buflen)
 #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
 	if (SUSFS_IS_INODE_OPEN_REDIRECT(inode)) {
 		res = susfs_open_redirect_spoof_vfs_readlink(inode, buffer, buflen);
-		if (!res) {
+		if (res != -ENOENT) {
 			do_delayed_call(&done);
 			return res;
 		}

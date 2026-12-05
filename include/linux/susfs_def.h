@@ -6,9 +6,7 @@
 #include <linux/bitmap.h>
 #include <linux/string.h>
 #include <linux/version.h> // We need check kernel version.
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0)
 #include <linux/cred.h>
-#endif
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(4, 7, 0)
 #define d_in_lookup(dentry) (0)
@@ -75,7 +73,7 @@
 /*
  * mnt->mnt.mnt_flags => An 'int' primitive storing flag 'VFSMOUNT_MNT_FLAGS_'
  * task_struct->thread_info.flags => storing flag 'TIF_' which is an unsigned long primitive :D
- * inode->i_state => A 'unsigned long' type storing flag 'AS_FLAGS_', bit 1 to 31 is not usable since 6.12
+ * inode->i_mapping->flags => An 'unsigned long' primitive storing flag 'AS_FLAGS_', bit 1 to 31 is not usable since 6.12
  * nd->state => storing flag 'ND_STATE_'
  * nd->flags => storing flag 'ND_FLAGS_'
  * statx request_mark => storing flag 'STATX_'
@@ -92,6 +90,8 @@
 #define AS_FLAGS_SUS_KSTAT 35
 #define AS_FLAGS_OPEN_REDIRECT 36
 #define AS_FLAGS_SUS_MAP 39
+/* sdcardfs: set on the lower inode of a sus path that was added through sdcardfs */
+#define AS_FLAGS_SUS_PATH_SDCARDFS 41
 
 #define ND_STATE_LOOKUP_LAST 32
 #define ND_STATE_OPEN_LAST 64
@@ -130,7 +130,7 @@ typedef const struct qstr *susfs_fname_t;
 #define susfs_fname_arg(f) ((f)->name)
 #else
 typedef const unsigned char *susfs_fname_t;
-#define susfs_fname_len(f) (strlen(f))
+#define susfs_fname_len(f) (strlen((const char *)(f)))
 #define susfs_fname_arg(f) (f)
 #endif
 
@@ -214,15 +214,15 @@ static inline void susfs_clear_current_proc_no_su(void) {
 
 #define SUSFS_IS_INODE_SUS_MAP(inode) \
 		inode && inode->i_mapping && \
-		unlikely(test_bit(AS_FLAGS_SUS_MAP, &inode->i_state)) && \
+		unlikely(test_bit(AS_FLAGS_SUS_MAP, &inode->i_mapping->flags)) && \
 		susfs_is_current_proc_umounted_app()
 
 #define SUSFS_IS_INODE_OPEN_REDIRECT_WITHOUT_UID_CHECK(inode) \
 		inode && inode->i_mapping && \
-		unlikely(test_bit(AS_FLAGS_OPEN_REDIRECT, &inode->i_state))
+		unlikely(test_bit(AS_FLAGS_OPEN_REDIRECT, &inode->i_mapping->flags))
 
 #define SUSFS_IS_INODE_OPEN_REDIRECT(inode) \
 		inode && inode->i_mapping && \
-		unlikely(test_bit(AS_FLAGS_OPEN_REDIRECT, &inode->i_state)) && \
+		unlikely(test_bit(AS_FLAGS_OPEN_REDIRECT, &inode->i_mapping->flags)) && \
 		susfs_is_current_proc_umounted_app()
 #endif // #ifndef KSU_SUSFS_DEF_H
