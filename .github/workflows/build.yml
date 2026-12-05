@@ -19,11 +19,9 @@ on:
         description: 'Target OS'
         required: true
         type: choice
-        default: 'both'
+        default: 'HyperOS'
         options:
-          - aosp
-          - miui
-          - both
+          - HyperOS
 
 jobs:
   build-kernel:
@@ -73,26 +71,16 @@ jobs:
           ARGS="$ARGS ksu"
         fi
         
-        if [ "${{ github.event.inputs.target_os }}" != "both" ]; then
-          ARGS="$ARGS ${{ github.event.inputs.target_os }}"
-        fi
+        ARGS="$ARGS hyperos"
         
         echo "Executing command: ./build_kernel.sh $ARGS"
         ./build_kernel.sh $ARGS
 
-    # archive: false uploads each flashable zip as-is (no extra zip layer),
-    # so the download is directly MIUI_munch_..._<commit>.zip.
-    # It accepts a single file per step, hence one step per OS.
-    - name: Upload MIUI Flashable ZIP
+    # archive: false uploads the flashable zip as-is (no extra zip layer),
+    # so the download is directly HyperOS_munch_..._<commit>.zip.
+    - name: Upload HyperOS Flashable ZIP
       uses: actions/upload-artifact@v7
       with:
-        path: "MIUI_*.zip"
+        path: "HyperOS_*.zip"
         archive: false
-        if-no-files-found: ignore
-
-    - name: Upload AOSP Flashable ZIP
-      uses: actions/upload-artifact@v7
-      with:
-        path: "AOSP_*.zip"
-        archive: false
-        if-no-files-found: ignore
+        if-no-files-found: error
