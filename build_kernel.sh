@@ -3,9 +3,12 @@
 # Exit on any error
 set -e
 
-# BakaSU main, 2026-11-16. The SUSFS 2.4 glue (scripts/bakasu-*.patch and the
-# fs/ hooks) is tied to this revision; bump both together.
-BAKASU_REVISION="7b65bde0710b5e7c6f755545cb15a4abd417f3a8"
+# BakaSU is taken from its main branch at build time. The SUSFS 2.4 KernelSU
+# changes are already upstream in BakaSU main, so only the preinit patch
+# (scripts/bakasu-preinit-4.19.patch) is applied on top of it.
+BAKASU_REVISION="$(git ls-remote https://github.com/Baka-SU/BakaSU refs/heads/main | cut -f1)"
+[ -n "$BAKASU_REVISION" ] || { echo "[!] Cannot resolve BakaSU main" >&2; exit 1; }
+echo "[*] BakaSU main: $BAKASU_REVISION"
 
 # ==========================================
 # Argument Parsing
@@ -80,7 +83,6 @@ if [ "$ENABLE_KSU" -eq 1 ]; then
     echo " [*] Initializing KernelSU (BakaSU) Setup"
     echo "==========================================="
     BAKASU_PATCHES=(
-        "$KERNEL_DIR/scripts/bakasu-susfs-2.4.patch"
         "$KERNEL_DIR/scripts/bakasu-preinit-4.19.patch"
     )
     if [ "$(git -C KernelSU rev-parse HEAD 2>/dev/null || true)" != "$BAKASU_REVISION" ] ||
