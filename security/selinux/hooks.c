@@ -105,11 +105,6 @@
 
 struct selinux_state selinux_state;
 
-#ifdef CONFIG_KSU_SUSFS
-extern bool ksu_selinux_hide_running;
-extern bool ksu_selinux_hide_enabled;
-#endif
-
 /* SECMARK reference count */
 static atomic_t selinux_secmark_refcount = ATOMIC_INIT(0);
 

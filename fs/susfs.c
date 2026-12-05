@@ -140,7 +140,7 @@ struct susfs_sus_av_rule {
 
 static inline u32 susfs_av_rule_hash(u32 ssid, u32 tsid, u32 tclass)
 {
-	u32 h = ssid ^ rol32(tsid, 13) ^ rol32((u32)tclass, 23);
+	u32 h = ssid ^ rol32(tsid, 13) ^ rol32(tclass, 23);
 
 	h ^= h >> 16;
 	h *= 0x85ebca6b;
@@ -188,6 +188,7 @@ unlock:
 	return err;
 }
 
+/* callers must be within RCU read-side critical section. */
 void susfs_spoof_avd_allowed_rcu(u32 s_type, u32 t_type, u32 c_type, u32 *avd_allowed)
 {
 	struct susfs_sus_av_rule *entry;
