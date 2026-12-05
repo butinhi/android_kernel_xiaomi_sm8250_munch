@@ -31,7 +31,6 @@
 #include <linux/audit.h>
 #include <linux/uaccess.h>
 #include <linux/kobject.h>
-#include <linux/susfs.h>
 #include <linux/ctype.h>
 
 /* selinuxfs pseudo filesystem for exporting the security policy API.
@@ -43,13 +42,6 @@
 #include "security.h"
 #include "objsec.h"
 #include "conditional.h"
-
-#ifdef CONFIG_KSU_SUSFS
-extern bool ksu_selinux_hide_running;
-extern bool ksu_selinux_hide_enabled;
-extern struct page *fake_status;
-extern void initialize_fake_status(void);
-#endif
 
 enum sel_inos {
 	SEL_ROOT_INO = 2,
@@ -247,27 +239,11 @@ static int sel_open_handle_status(struct inode *inode, struct file *filp)
 	struct selinux_fs_info *fsi = file_inode(filp)->i_sb->s_fs_info;
 	struct page    *status = selinux_kernel_status_page(fsi->state);
 
-#ifdef CONFIG_KSU_SUSFS
-	if (likely(current_uid().val >= 10000 && ksu_selinux_hide_running)) {
-		void *data = fake_status;
-
-		if (data) {
-			filp->private_data = data;
-			return 0;
-		}
-	}
-#endif // #ifdef CONFIG_KSU_SUSFS
-
 	if (!status)
 		return -ENOMEM;
 
 	filp->private_data = status;
 
-#ifdef CONFIG_KSU_SUSFS
-	/* late initialisation once the policy is loaded (handled by KernelSU) */
-	if (!fake_status)
-		initialize_fake_status();
-#endif // #ifdef CONFIG_KSU_SUSFS
 	return 0;
 }
 
